@@ -1,20 +1,29 @@
-import pytest
-import allure
-
 import sys
 from pathlib import Path
 
+import allure
+import pytest
+
 # Ensure 'src' is on PYTHONPATH so 'stellar_burgers' can be imported without installation
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_PATH = PROJECT_ROOT / 'src'
+SRC_PATH = PROJECT_ROOT / "src"
 if SRC_PATH.exists():
     sys.path.insert(0, str(SRC_PATH))
 
-
-from stellar_burgers.config import Config
 from stellar_burgers.api_client import StellarApiClient
-from stellar_burgers.helpers import random_email, random_password, random_name, auth_header
+from stellar_burgers.helpers import auth_header, random_email, random_name, random_password
 from stellar_burgers.webdriver_factory import WebDriverFactory
+
+
+
+
+def build_user_data() -> dict:
+    """Generate unique user credentials for API setup."""
+    return {
+        "email": random_email(),
+        "password": random_password(),
+        "name": random_name(),
+    }
 
 
 def pytest_addoption(parser):
@@ -37,8 +46,27 @@ def pytest_generate_tests(metafunc):
 
 
 @pytest.fixture
-def api():
+def api() -> StellarApiClient:
     return StellarApiClient()
+
+
+@pytest.fixture
+def user_cleanup(api: StellarApiClient):
+    """Collect created users' access tokens and delete them after the test.
+
+    Tests call the returned function with an access token.
+    """
+    tokens: list[str] = []
+
+    def add(access_token: str | None):
+        if access_token:
+            tokens.append(access_token)
+
+    yield add
+
+    for token in tokens:
+        with allure.step("Delete user via API"):
+            api.delete("/auth/user", headers=auth_header(token))
 
 
 @pytest.fixture
@@ -49,38 +77,3 @@ def driver(browser_name):
     drv.quit()
 
 
-@pytest.fixture
-def base_url():
-    return Config.BASE_URL
-
-
-@pytest.fixture
-def user_data():
-    return {
-        "email": random_email(),
-        "password": random_password(),
-        "name": random_name(),
-    }
-
-
-@pytest.fixture
-def registered_user(api: StellarApiClient, user_data):
-    with allure.step("Create user via API"):
-        resp = api.post("/auth/register", json=user_data)
-        assert resp.status_code == 200, f"User not created: {resp.status_code} {resp.json}"
-
-    access_token = resp.json.get("accessToken") or resp.json.get("access_token")
-    refresh_token = resp.json.get("refreshToken") or resp.json.get("refresh_token")
-
-    user = {
-        **user_data,
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-    }
-
-    yield user
-
-    # cleanup
-    if access_token:
-        with allure.step("Delete user via API"):
-            api.delete("/auth/user", headers=auth_header(access_token))

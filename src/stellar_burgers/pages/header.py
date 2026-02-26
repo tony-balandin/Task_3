@@ -1,6 +1,6 @@
 import allure
 from .base_page import BasePage
-from ..locators.common import CommonLocators
+from ..locators.common_page_locators import CommonLocators
 
 
 class Header(BasePage):

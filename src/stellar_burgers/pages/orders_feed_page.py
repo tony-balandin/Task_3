@@ -1,29 +1,25 @@
 import time
 
 import allure
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException, WebDriverException
 
 from .base_page import BasePage
-from ..locators.orders_feed_page import OrdersFeedLocators
+from ..locators.orders_feed_page_locators import OrdersFeedLocators
 
 
 class OrdersFeedPage(BasePage):
     @staticmethod
     def _digits(value: str) -> str:
-        """Extract digits and normalize.
-
-        Some widgets render order numbers with leading zeros, others without.
-        For stable assertions we compare normalized digit-only strings.
-        """
+        """Extract digits and normalize."""
         digits = "".join(ch for ch in (value or "") if ch.isdigit())
         return digits.lstrip("0") or digits
 
     @allure.step("Open orders feed page")
-    def open_feed(self):
+    def open_feed(self) -> None:
         self.open("feed")
 
     @allure.step("Click first order card in feed")
-    def click_first_order(self):
+    def click_first_order(self) -> None:
         self.click(OrdersFeedLocators.ORDER_CARD)
 
     def get_total_counter(self) -> int:
@@ -46,13 +42,13 @@ class OrdersFeedPage(BasePage):
     def _numbers_from(self, locator) -> list[str]:
         """Safely collect order numbers.
 
-        The feed is updated and re-rendered frequently; reading element.text may
-        raise StaleElementReferenceException. We treat staleness as "no data" and
-        let the polling logic retry.
+        The feed re-renders frequently; reading element.text may raise
+        StaleElementReferenceException. Treat staleness as "no data" and let
+        explicit waits retry.
         """
         try:
-            els = self.driver.find_elements(*locator)
-        except Exception:
+            els = self.find_elements(locator)
+        except WebDriverException:
             return []
 
         out: list[str] = []
@@ -63,7 +59,7 @@ class OrdersFeedPage(BasePage):
                     out.append(num)
             except StaleElementReferenceException:
                 return []
-            except Exception:
+            except WebDriverException:
                 continue
         return out
 
@@ -71,38 +67,35 @@ class OrdersFeedPage(BasePage):
         return self.card_numbers() + self.in_progress_numbers() + self.done_numbers()
 
     def wait_order_visible(self, order_no: str, timeout: int = 90) -> bool:
-        """Wait until the given order number appears on the feed page.
-
-        The number can move between blocks quickly ("In progress" -> "Done").
-        The DOM is reactive and can invalidate element references; we handle this
-        gracefully and keep polling.
-        """
-
+        """Wait until the given order number appears on the feed page."""
         target = self._digits(order_no)
         if not target:
             return False
 
-        end = time.monotonic() + timeout
         last_refresh = 0.0
 
-        while time.monotonic() < end:
+        def condition(_drv):
+            nonlocal last_refresh
+
             try:
                 if target in self.all_visible_numbers():
                     return True
             except StaleElementReferenceException:
-                pass
-            except Exception:
-                pass
+                return False
 
-            # If the websocket feed stalls, refresh usually forces re-subscribe.
+            # If the websocket feed stalls, refresh forces re-subscribe.
             now = time.monotonic()
             if now - last_refresh > 10:
                 try:
-                    self.driver.refresh()
-                except Exception:
+                    self.refresh()
+                except WebDriverException:
                     pass
                 last_refresh = now
 
-            time.sleep(1.0)
+            return False
 
-        return False
+        try:
+            self.wait_for(timeout, poll_frequency=1.0).until(condition)
+            return True
+        except TimeoutException:
+            return False

@@ -1,6 +1,6 @@
 import allure
 from .base_page import BasePage
-from ..locators.profile_page import ProfilePageLocators
+from ..locators.profile_page_locators import ProfilePageLocators
 
 
 class ProfilePage(BasePage):

@@ -1,6 +1,6 @@
 import allure
 from .base_page import BasePage
-from ..locators.forgot_password_page import ForgotPasswordLocators
+from ..locators.forgot_password_page_locators import ForgotPasswordLocators
 
 
 class ForgotPasswordPage(BasePage):

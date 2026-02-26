@@ -1,7 +1,7 @@
 import allure
 
 from .base_page import BasePage
-from ..locators.login_page import LoginPageLocators
+from ..locators.login_page_locators import LoginPageLocators
 
 
 class LoginPage(BasePage):

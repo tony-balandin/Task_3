@@ -1,6 +1,7 @@
 import allure
+
 from .base_page import BasePage
-from ..locators.orders_history_page import OrdersHistoryLocators
+from ..locators.orders_history_page_locators import OrdersHistoryLocators
 
 
 class OrdersHistoryPage(BasePage):
@@ -12,7 +13,7 @@ class OrdersHistoryPage(BasePage):
     @allure.step("Get latest order number from history")
     def get_latest_order_number(self) -> str:
         def first_number_present(_drv):
-            items = self.driver.find_elements(*OrdersHistoryLocators.ORDER_NUMBERS)
+            items = self.find_elements(OrdersHistoryLocators.ORDER_NUMBERS)
             if not items:
                 return False
             txt = (items[0].text or "").strip()
