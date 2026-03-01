@@ -1,5 +1,4 @@
 import allure
-from selenium.webdriver.common.by import By
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException, WebDriverException
 
 from .base_page import BasePage
@@ -108,12 +107,7 @@ class MainPage(BasePage):
         self._wait_ingredient_cards(1)
         cards = self.find_elements(MainPageLocators.INGREDIENT_CARD)
 
-        sauce_locator = (
-            By.XPATH,
-            "//h2[normalize-space()='Соусы']/following-sibling::ul[1]"
-            "//a[contains(@class,'BurgerIngredient_ingredient')][1]",
-        )
-        sauce_card = self.find_element(sauce_locator)
+        sauce_card = self.find_element(MainPageLocators.SAUCE_FIRST_INGREDIENT_CARD)
 
         for i, card in enumerate(cards):
             if card == sauce_card:

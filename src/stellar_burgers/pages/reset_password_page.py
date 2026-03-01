@@ -23,7 +23,7 @@ class ResetPasswordPage(BasePage):
             except WebDriverException:
                 pass
 
-            wrapper = inp.find_element("xpath", "./ancestor::div[contains(@class,'input')][1]")
+            wrapper = inp.find_element(*ResetPasswordLocators.INPUT_WRAPPER_REL)
             cls = wrapper.get_attribute("class") or ""
             return "input_status_active" in cls
         except (NoSuchElementException, StaleElementReferenceException):

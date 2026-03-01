@@ -14,3 +14,6 @@ class ResetPasswordLocators:
     # After clicking the eye icon, focus should move to the password input.
     # The active state is reflected by 'input_status_active' on the wrapper div.
     ACTIVE_INPUT_WRAPPER = (By.CSS_SELECTOR, "div.input.input_status_active")
+
+    # Relative locator: wrapper div for a given input element
+    INPUT_WRAPPER_REL = (By.XPATH, "./ancestor::div[contains(@class,'input')][1]")

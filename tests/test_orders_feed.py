@@ -1,7 +1,5 @@
 import allure
 
-from stellar_burgers.helpers import random_email, random_password, random_name
-
 from tests.constants import BASE_URL
 from stellar_burgers.pages.header import Header
 from stellar_burgers.pages.login_page import LoginPage
@@ -22,19 +20,8 @@ class TestOrdersFeed:
         assert feed.wait_url_contains("feed")
 
     @allure.story("User orders from history are displayed in feed")
-    def test_user_orders_visible_in_feed(self, driver, api, user_cleanup):
-
-        user_data = {
-            "email": random_email(),
-            "password": random_password(),
-            "name": random_name(),
-        }
-        with allure.step("Create user via API"):
-            resp = api.post("/auth/register", json=user_data)
-        if resp.status_code != 200:
-            raise AssertionError(f"User not created: {resp.status_code} {resp.json}")
-        access_token = resp.json.get("accessToken") or resp.json.get("access_token")
-        user_cleanup(access_token)
+    def test_user_orders_visible_in_feed(self, driver, registered_user):
+        user_data = registered_user
         login = LoginPage(driver, BASE_URL)
         login.open_login()
         login.login(user_data["email"], user_data["password"])
@@ -63,19 +50,8 @@ class TestOrdersFeed:
         assert feed.wait_order_visible(order_no)
 
     @allure.story("Total completed counter increases after new order")
-    def test_total_completed_counter_increases(self, driver, api, user_cleanup):
-
-        user_data = {
-            "email": random_email(),
-            "password": random_password(),
-            "name": random_name(),
-        }
-        with allure.step("Create user via API"):
-            resp = api.post("/auth/register", json=user_data)
-        if resp.status_code != 200:
-            raise AssertionError(f"User not created: {resp.status_code} {resp.json}")
-        access_token = resp.json.get("accessToken") or resp.json.get("access_token")
-        user_cleanup(access_token)
+    def test_total_completed_counter_increases(self, driver, registered_user):
+        user_data = registered_user
         feed = OrdersFeedPage(driver, BASE_URL)
         feed.open_feed()
         before_total = feed.get_total_counter()
@@ -98,19 +74,8 @@ class TestOrdersFeed:
         assert after_total >= before_total + 1
 
     @allure.story("Today completed counter increases after new order")
-    def test_today_completed_counter_increases(self, driver, api, user_cleanup):
-
-        user_data = {
-            "email": random_email(),
-            "password": random_password(),
-            "name": random_name(),
-        }
-        with allure.step("Create user via API"):
-            resp = api.post("/auth/register", json=user_data)
-        if resp.status_code != 200:
-            raise AssertionError(f"User not created: {resp.status_code} {resp.json}")
-        access_token = resp.json.get("accessToken") or resp.json.get("access_token")
-        user_cleanup(access_token)
+    def test_today_completed_counter_increases(self, driver, registered_user):
+        user_data = registered_user
         feed = OrdersFeedPage(driver, BASE_URL)
         feed.open_feed()
         before_today = feed.get_today_counter()
@@ -133,19 +98,8 @@ class TestOrdersFeed:
         assert after_today >= before_today + 1
 
     @allure.story("New order number appears in feed")
-    def test_new_order_appears_in_feed(self, driver, api, user_cleanup):
-
-        user_data = {
-            "email": random_email(),
-            "password": random_password(),
-            "name": random_name(),
-        }
-        with allure.step("Create user via API"):
-            resp = api.post("/auth/register", json=user_data)
-        if resp.status_code != 200:
-            raise AssertionError(f"User not created: {resp.status_code} {resp.json}")
-        access_token = resp.json.get("accessToken") or resp.json.get("access_token")
-        user_cleanup(access_token)
+    def test_new_order_appears_in_feed(self, driver, registered_user):
+        user_data = registered_user
         login = LoginPage(driver, BASE_URL)
         login.open_login()
         login.login(user_data["email"], user_data["password"])

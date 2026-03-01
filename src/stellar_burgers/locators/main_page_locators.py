@@ -15,6 +15,13 @@ class MainPageLocators:
         By.XPATH,
         "//section[contains(@class,'Modal_modal')]//h2[normalize-space()='Детали ингредиента']",
     )
+
+    # First ingredient card from "Соусы" section (used as a stable non-bun ingredient)
+    SAUCE_FIRST_INGREDIENT_CARD = (
+        By.XPATH,
+        "//h2[normalize-space()='Соусы']/following-sibling::ul[1]"
+        "//a[contains(@class,'BurgerIngredient_ingredient')][1]",
+    )
     INGREDIENT_NAME_IN_MODAL = (
         By.XPATH,
         "//section[contains(@class,'Modal_modal')]//h2/following-sibling::p",

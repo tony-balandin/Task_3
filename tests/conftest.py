@@ -11,20 +11,8 @@ if SRC_PATH.exists():
     sys.path.insert(0, str(SRC_PATH))
 
 from stellar_burgers.api_client import StellarApiClient
-from stellar_burgers.helpers import auth_header, random_email, random_name, random_password
+from stellar_burgers.helpers import auth_header, build_user_data
 from stellar_burgers.webdriver_factory import WebDriverFactory
-
-
-
-
-def build_user_data() -> dict:
-    """Generate unique user credentials for API setup."""
-    return {
-        "email": random_email(),
-        "password": random_password(),
-        "name": random_name(),
-    }
-
 
 def pytest_addoption(parser):
     parser.addoption(
@@ -67,6 +55,18 @@ def user_cleanup(api: StellarApiClient):
     for token in tokens:
         with allure.step("Delete user via API"):
             api.delete("/auth/user", headers=auth_header(token))
+
+
+@pytest.fixture
+def registered_user(api: StellarApiClient, user_cleanup):
+    """Precondition: create a unique user and schedule deletion after the test."""
+    user_data = build_user_data()
+    with allure.step("Create user via API"):
+        resp = api.post("/auth/register", json=user_data)
+
+    access_token = resp.json.get("accessToken") or resp.json.get("access_token")
+    user_cleanup(access_token)
+    return user_data
 
 
 @pytest.fixture
